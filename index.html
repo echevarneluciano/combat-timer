@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Irreductible — Gestor de Luchas</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header role="banner">
+    <h1>Irreductible</h1>
+    <p>Gestor de Luchas — Jiu-Jitsu</p>
+  </header>
+
+  <main role="main" class="layout">
+
+    <!-- Pantalla de configuración -->
+    <section id="config" class="view">
+      <h2>Configuración</h2>
+      <form id="config-form">
+        <fieldset>
+          <legend>Ajustes de ronda</legend>
+          <div class="form-row">
+            <label for="simul-fights">Luchas simultáneas por ronda</label>
+            <div class="number-control">
+              <input type="number" id="simul-fights" min="1" step="1" required>
+              <button type="button" class="number-step-button" data-direction="up" aria-label="Aumentar luchas simultáneas">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
+              </button>
+              <button type="button" class="number-step-button" data-direction="down" aria-label="Disminuir luchas simultáneas">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </button>
+            </div>
+          </div>
+          <div class="form-row">
+            <label for="participants">Participantes</label>
+            <div class="number-control">
+              <input type="number" id="participants" min="2" step="1" required>
+              <button type="button" class="number-step-button" data-direction="up" aria-label="Aumentar participantes">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
+              </button>
+              <button type="button" class="number-step-button" data-direction="down" aria-label="Disminuir participantes">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </button>
+            </div>
+          </div>
+          <div class="form-row">
+            <label for="fight-time">Tiempo de lucha (minutos)</label>
+            <div class="number-control">
+              <input type="number" id="fight-time" min="1" step="1" required>
+              <button type="button" class="number-step-button" data-direction="up" aria-label="Aumentar tiempo de lucha">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
+              </button>
+              <button type="button" class="number-step-button" data-direction="down" aria-label="Disminuir tiempo de lucha">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </button>
+            </div>
+          </div>
+          <div class="form-row">
+            <label for="rest-time">Tiempo de descanso (minutos)</label>
+            <div class="number-control">
+              <input type="number" id="rest-time" min="0" step="1" required>
+              <button type="button" class="number-step-button" data-direction="up" aria-label="Aumentar tiempo de descanso">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
+              </button>
+              <button type="button" class="number-step-button" data-direction="down" aria-label="Disminuir tiempo de descanso">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </button>
+            </div>
+          </div>
+          <div class="form-row">
+            <label for="volume-slider">Volumen campanas (0–1)</label>
+            <input type="range" id="volume-slider" min="0" max="1" step="0.1" value="0.8">
+            <output id="volume-value">0.8</output>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Competidores</legend>
+          <div id="competitors-list" aria-live="polite"></div>
+          <button type="button" id="add-competitor" class="action-btn">Agregar competidor</button>
+        </fieldset>
+      </form>
+      <div class="notes">Por defecto los competidores se llaman con números (1, 2, 3…). Podés editar los nombres antes de comenzar.</div>
+      <button type="button" id="start" class="action-btn big">Comenzar</button>
+    </section>
+
+    <!-- Pantalla de ronda activa + sidebar de historial -->
+    <section id="active" class="view" hidden>
+      <div class="active-layout">
+        <div class="active-main">
+          <div class="round-header">
+            <h2 id="round-title">Ronda 1</h2>
+            <span id="phase-badge" class="phase-badge">Lucha</span>
+          </div>
+
+<div class="timer-wrapper">
+        <div id="timer-box" class="timer-box">
+          <div id="timer-progress-fill" class="timer-progress-fill"></div>
+          <div id="timer-display" class="timer-display fight">00:00</div>
+        </div>
+      </div>
+
+          <h3 id="bouts-title">Luchas de esta ronda</h3>
+          <div id="bouts-grid" aria-live="polite"></div>
+
+          <p id="status-text" aria-live="polite"></p>
+
+          <div class="controls-row">
+            <button type="button" id="btn-pause" class="action-btn pausa" hidden>Pausar</button>
+            <button type="button" id="btn-restart-round" class="action-btn">Reiniciar ronda</button>
+            <button type="button" id="btn-next-round" class="action-btn siguiente" hidden>Siguiente Ronda</button>
+            <button type="button" id="stop" class="action-btn detener">Detener</button>
+          </div>
+        </div>
+
+        <!-- Sidebar de historial — siempre visible -->
+        <aside class="history-sidebar" aria-label="Historial de rondas">
+          <h3>Historial</h3>
+          <div id="history-list" aria-live="polite"></div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer role="contentinfo">
+    <p>Irreductible — Gestor de Luchas</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
