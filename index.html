@@ -9,17 +9,18 @@
 <body>
   <header role="banner">
     <h1>Irreductible</h1>
+    <img class="header-logo" src="logo.jpeg" alt="Logo de Irreductible">
     <p>Gestor de Luchas — Jiu-Jitsu</p>
   </header>
 
   <main role="main" class="layout">
-
-    <!-- Pantalla de configuración -->
-    <section id="config" class="view">
-      <h2>Configuración</h2>
+    <section id="active" class="view">
+      <details id="config" class="config-menu">
+        <summary>Configuración</summary>
       <form id="config-form">
-        <fieldset>
-          <legend>Ajustes de ronda</legend>
+        <details class="config-group">
+          <summary>Ajustes de ronda</summary>
+          <fieldset>
           <div class="form-row">
             <label for="simul-fights">Luchas simultáneas por ronda</label>
             <div class="number-control">
@@ -73,19 +74,19 @@
             <input type="range" id="volume-slider" min="0" max="1" step="0.1" value="0.8">
             <output id="volume-value">0.8</output>
           </div>
-        </fieldset>
-        <fieldset>
-          <legend>Competidores</legend>
+          </fieldset>
+        </details>
+        <details class="config-group">
+          <summary>Competidores</summary>
+          <fieldset>
           <div id="competitors-list" aria-live="polite"></div>
           <button type="button" id="add-competitor" class="action-btn">Agregar competidor</button>
-        </fieldset>
+          </fieldset>
+        </details>
+        <div class="notes">Por defecto los competidores se llaman con números (1, 2, 3…). Podés editar los nombres antes de comenzar.</div>
       </form>
-      <div class="notes">Por defecto los competidores se llaman con números (1, 2, 3…). Podés editar los nombres antes de comenzar.</div>
-      <button type="button" id="start" class="action-btn big">Comenzar</button>
-    </section>
+      </details>
 
-    <!-- Pantalla de ronda activa + sidebar de historial -->
-    <section id="active" class="view" hidden>
       <div class="active-layout">
         <div class="active-main">
           <div class="round-header">
@@ -93,12 +94,12 @@
             <span id="phase-badge" class="phase-badge">Lucha</span>
           </div>
 
-<div class="timer-wrapper">
-        <div id="timer-box" class="timer-box">
-          <div id="timer-progress-fill" class="timer-progress-fill"></div>
-          <div id="timer-display" class="timer-display fight">00:00</div>
-        </div>
-      </div>
+          <div class="timer-wrapper">
+            <div id="timer-box" class="timer-box">
+              <div id="timer-progress-fill" class="timer-progress-fill"></div>
+              <div id="timer-display" class="timer-display fight">00:00</div>
+            </div>
+          </div>
 
           <h3 id="bouts-title">Luchas de esta ronda</h3>
           <div id="bouts-grid" aria-live="polite"></div>
@@ -106,10 +107,11 @@
           <p id="status-text" aria-live="polite"></p>
 
           <div class="controls-row">
-            <button type="button" id="btn-pause" class="action-btn pausa" hidden>Pausar</button>
-            <button type="button" id="btn-restart-round" class="action-btn">Reiniciar ronda</button>
-            <button type="button" id="btn-next-round" class="action-btn siguiente" hidden>Siguiente Ronda</button>
-            <button type="button" id="stop" class="action-btn detener">Detener</button>
+            <button type="button" id="btn-play" class="action-btn" aria-label="Iniciar torneo">▶ Iniciar</button>
+            <button type="button" id="btn-pause" class="action-btn pausa" aria-label="Pausar" disabled>Ⅱ Pausar</button>
+            <button type="button" id="btn-restart-round" class="action-btn" aria-label="Reiniciar ronda" disabled>↻ Reiniciar ronda</button>
+            <button type="button" id="btn-next-round" class="action-btn siguiente" aria-label="Siguiente ronda" disabled>Siguiente ronda</button>
+            <button type="button" id="stop" class="action-btn detener" aria-label="Detener torneo" disabled>■ Detener</button>
           </div>
         </div>
 

@@ -24,7 +24,7 @@ body {
   background: var(--bg);
   color: var(--text);
   line-height: 1.5;
-  padding: 2rem;
+  padding: 2rem 2rem 7rem;
   min-height: 100vh;
 }
 
@@ -39,22 +39,34 @@ body {
 .layout > .view { flex: 1; }
 
 header {
-  text-align: center;
-  margin-bottom: 3rem;
-  padding-bottom: 2rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+  padding-bottom: 1.25rem;
   border-bottom: 1px solid var(--border);
 }
 
 header h1 {
-  font-size: clamp(3rem, 8vw, 5rem);
+  font-size: clamp(2.5rem, 6vw, 4rem);
   letter-spacing: -0.04em;
   color: var(--accent);
-  margin-bottom: 0.5rem;
+  margin: 0;
 }
 
 header p {
-  font-size: clamp(1.25rem, 3vw, 1.75rem);
+  font-size: clamp(1rem, 2.5vw, 1.5rem);
   color: var(--muted);
+  text-align: right;
+  justify-self: end;
+}
+
+.header-logo {
+  display: block;
+  width: clamp(5rem, 10vw, 7.5rem);
+  aspect-ratio: 1;
+  object-fit: contain;
 }
 
 main {
@@ -63,7 +75,6 @@ main {
 }
 
 section.view {
-  margin-bottom: 3rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -71,6 +82,42 @@ section.view {
 }
 
 section.view[hidden] { display: none; }
+
+.config-menu {
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.config-menu > summary,
+.config-group > summary {
+  cursor: pointer;
+  font-size: clamp(1.2rem, 3vw, 1.5rem);
+  font-weight: 700;
+  padding: 0.85rem 1rem;
+}
+
+.config-menu > summary { color: var(--accent); }
+
+.config-menu > form {
+  padding: 0 1rem 1rem;
+}
+
+.config-group {
+  grid-column: 1 / -1;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.config-group > summary {
+  font-size: clamp(1rem, 2.5vw, 1.25rem);
+}
+
+.config-group fieldset {
+  border: 0;
+  padding-top: 0.5rem;
+}
 
 h2 {
   font-size: clamp(2rem, 5vw, 2.75rem);
@@ -331,11 +378,26 @@ input[type="range"] {
 /* Controles */
 
 .controls-row {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
   display: flex;
   justify-content: center;
-  margin-top: 1.5rem;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: rgba(20, 22, 26, 0.97);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -0.5rem 1.5rem rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(8px);
+}
+
+.controls-row .action-btn {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  font-size: clamp(0.95rem, 1.5vw, 1.2rem);
 }
 
 /* Round header + phase badge */
@@ -557,10 +619,23 @@ footer {
 @media (max-width: 900px) {
   .layout { flex-direction: column; }
   .history-sidebar { flex: 1 1 auto; width: 100%; max-height: none; }
-  body { padding: 1rem; }
+  body { padding: 1rem 1rem 10rem; }
   section.view { padding: 1rem 1.25rem; }
+  header { gap: 0.75rem; }
   .timer-display { font-size: 4rem; min-width: 140px; }
   .round-header { flex-direction: column; text-align: center; }
   #bouts-grid { grid-template-columns: 1fr; }
-  .controls-row { flex-direction: column; }
+  .controls-row { flex-direction: row; }
+  .controls-row .action-btn { flex: 1 1 auto; }
+}
+
+@media (max-width: 600px) {
+  header { gap: 0.5rem; }
+  header h1 { font-size: clamp(1.4rem, 6vw, 2.25rem); }
+  header p {
+    max-width: 8rem;
+    font-size: 0.85rem;
+    line-height: 1.2;
+  }
+  .header-logo { width: clamp(3.75rem, 15vw, 5rem); }
 }

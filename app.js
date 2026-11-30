@@ -34,7 +34,7 @@ function storageSet(key, value) {
 // Estado
 // ---------------------------------------------------------------------------
 const state = {
-  simulFights: 1,
+  simulFights: 3,
   participants: 0,
   fightTime: 0,     // segundos
   restTime: 0,      // segundos
@@ -42,7 +42,6 @@ const state = {
   currentRound: 0,
   currentFights: [], // [{ a, b }] de la ronda que se pelea ahora
   schedule: [],     // cola de rondas futuras (para mostrar en descanso)
-  mode: 'config',   // config | active
   timer: {
     running: false,
     secondsLeft: 0,
@@ -65,11 +64,7 @@ const state = {
 // Referencias del DOM
 // ---------------------------------------------------------------------------
 const $ = (sel) => document.querySelector(sel);
-const views = {
-  config: $('#config'),
-  active: $('#active'),
-};
-
+const configMenu = $('#config');
 const configForm = $('#config-form');
 const simulFightsInput = $('#simul-fights');
 const participantsInput = $('#participants');
@@ -78,7 +73,10 @@ const restTimeInput = $('#rest-time');
 const volumeSlider = $('#volume-slider');
 const competitorsList = $('#competitors-list');
 const addCompetitorBtn = $('#add-competitor');
-const startBtn = $('#start');
+const playBtn = $('#btn-play');
+const pauseBtn = $('#btn-pause');
+const restartRoundBtn = $('#btn-restart-round');
+const nextRoundBtn = $('#btn-next-round');
 
 const roundTitle = $('#round-title');
 const phaseBadge = $('#phase-badge');
@@ -175,7 +173,6 @@ function setParticipantsCount(n) {
     state.competitors.length = n;
   }
   renderCompetitors();
-  updateStartButton();
 }
 
 // ---------------------------------------------------------------------------
@@ -245,6 +242,7 @@ function startTimer(duration, onEnd, paused = false) {
   state.timer.pauseStart = paused ? performance.now() : 0;
   state.timer.onEnd = onEnd;
   updateTimerDisplay();
+  updateControlButtons();
   tick();
 }
 
@@ -309,19 +307,23 @@ function updateTimerDisplay() {
   }
 }
 
-function updateStartButton() {
-  const ok = state.competitors.length >= 2 && state.simulFights >= 1;
-  startBtn.disabled = !ok;
+function updateControlButtons() {
+  const idle = state.currentRound === 0;
+  playBtn.disabled = state.timer.running && !state.timer.paused;
+  playBtn.textContent = idle
+    ? '▶ Iniciar'
+    : state.timer.paused
+      ? '▶ Reanudar'
+      : '▶ En curso';
+  pauseBtn.disabled = idle || !state.timer.running || state.timer.paused;
+  restartRoundBtn.disabled = idle;
+  nextRoundBtn.disabled = idle || state.timer.phase !== 'rest';
+  stopBtn.disabled = idle;
 }
 
-// Mostrar/ocultar el botón "Siguiente Ronda" según el modo
+// Habilitar el avance manual solo durante el descanso
 function setNextRoundButton(visible) {
-  const btn = $('#btn-next-round');
-  if (visible) {
-    btn.removeAttribute('hidden');
-  } else {
-    btn.setAttribute('hidden', '');
-  }
+  nextRoundBtn.disabled = !visible;
 }
 
 // ---------------------------------------------------------------------------
@@ -330,7 +332,6 @@ function setNextRoundButton(visible) {
 function beginFight({ paused = false } = {}) {
   if (!paused) playBell('start');
   state.timer.phase = 'fight';
-  pauseBtn.textContent = paused ? 'Reanudar' : 'Pausar';
   startTimer(state.fightTime, onFightEnds, paused);
   state.timer.startBellPending = paused;
   renderActive();
@@ -352,7 +353,7 @@ function onFightEnds() {
   // Detener timer de descanso actual para permitir avance manual
   stopTimer();
 
-  // Mostrar botón "Siguiente Ronda" y empezar su contador
+  // Permitir avance manual durante el descanso y arrancar su contador
   setNextRoundButton(true);
   startTimer(state.restTime, onRestEndsAuto);
 }
@@ -368,7 +369,7 @@ function onRestEndsManual() {
   stopTimer();
   advanceToNextRound();
   beginFight();
-  setNextRoundButton(false); // ocultar botón hasta la próxima ronda
+  setNextRoundButton(false);
 }
 
 function advanceToNextRound() {
@@ -400,9 +401,14 @@ function startTournament() {
   state.currentFights = drawOneRound();        // ronda 1
   state.schedule.push(drawOneRound());         // ronda 2 (vista previa)
 
-  state.mode = 'active';
-  showView('active');
-  beginFight({ paused: true });
+  storageSet(STORAGE_KEY, {
+    simulFights: state.simulFights,
+    fightTime: state.fightTime,
+    restTime: state.restTime,
+    names: state.competitors.map(c => c.name),
+  });
+  configMenu.open = false;
+  beginFight();
 }
 
 function restartRound() {
@@ -426,30 +432,32 @@ function stopTournament() {
   state.schedule = [];
   state.roundHistory = [];
   storageSet('irreductible-history', []);
-  state.mode = 'config';
-  showView('config');
+  state.currentRound = 0;
+  state.currentFights = [];
+  state.timer.phase = 'fight';
+  state.timer.duration = state.fightTime;
+  state.timer.secondsLeft = state.fightTime;
+  roundTitle.textContent = 'Listo para comenzar';
+  phaseBadge.textContent = 'Listo';
+  phaseBadge.className = 'phase-badge';
+  boutsTitle.textContent = 'Luchas de esta ronda';
+  boutsGrid.innerHTML = '';
+  statusText.textContent = 'Configurá los valores y comenzá el torneo.';
+  configMenu.open = false;
+  updateTimerDisplay();
+  updateControlButtons();
   renderHistory();
 }
 
 // ---------------------------------------------------------------------------
 // Renderizado
 // ---------------------------------------------------------------------------
-function showView(name) {
-  Object.values(views).forEach((v) => v.setAttribute('hidden', ''));
-  views[name].removeAttribute('hidden');
-  state.mode = name;
-}
-
 function renderActive() {
   roundTitle.textContent = `Ronda ${state.currentRound}`;
   updateTimerDisplay();
 
   // Clase de fase para color de barra de progreso
   timerBox.className = 'timer-box ' + state.timer.phase + '-phase';
-
-  // El botón de pausa está visible en la pantalla activa; el click togglea
-  pauseBtn.removeAttribute('hidden');
-  pauseBtn.textContent = state.timer.paused ? 'Reanudar' : 'Pausar';
 
   if (state.timer.phase === 'fight') {
     phaseBadge.textContent = 'Lucha';
@@ -467,6 +475,7 @@ function renderActive() {
     statusText.textContent = 'Descanso — preparen la próxima ronda.';
     setNextRoundButton(true); // mostrar botón en descanso
   }
+  updateControlButtons();
 }
 
 function renderBouts(fights) {
@@ -586,7 +595,6 @@ document.querySelectorAll('.number-control').forEach((control) => {
 
 simulFightsInput.addEventListener('input', () => {
   state.simulFights = Math.max(1, parseInt(simulFightsInput.value, 10) || 1);
-  updateStartButton();
 });
 
 participantsInput.addEventListener('input', () => {
@@ -618,54 +626,39 @@ volumeSlider.addEventListener('input', (e) => {
   if (volumeValue) volumeValue.textContent = state.volume.toFixed(1);
 });
 
-// Start
-startBtn.addEventListener('click', () => {
-  if (!configForm.checkValidity()) {
-    configForm.reportValidity();
-    return;
+// Iniciar o reanudar
+playBtn.addEventListener('click', () => {
+  if (state.timer.running && state.timer.paused) {
+    const shouldPlayStartBell = state.timer.startBellPending;
+    state.timer.startBellPending = false;
+    resumeTimer();
+    if (shouldPlayStartBell) playBell('start');
+    statusText.textContent = state.timer.phase === 'fight'
+      ? '¡Lucha en curso!'
+      : 'Descanso — preparen la próxima ronda.';
+    updateControlButtons();
+  } else if (state.currentRound === 0) {
+    startTournament();
   }
-  if (state.competitors.length < 2) return;
-
-  // Guardar config actual
-  storageSet(STORAGE_KEY, {
-    simulFights: state.simulFights,
-    fightTime: state.fightTime,
-    restTime: state.restTime,
-    names: state.competitors.map(c => c.name),
-  });
-
-  startTournament();
 });
 
 // Stop
 stopBtn.addEventListener('click', stopTournament);
 
 // Reiniciar los puntajes y el tiempo de la ronda actual
-const restartRoundBtn = $('#btn-restart-round');
 restartRoundBtn.addEventListener('click', restartRound);
 
 // Botón "Siguiente Ronda" durante el descanso
-const nextRoundBtn = $('#btn-next-round');
 nextRoundBtn.addEventListener('click', onRestEndsManual);
 
-// Botón Pausar/Reanudar
-const pauseBtn = $('#btn-pause');
+// Pausar
 pauseBtn.addEventListener('click', () => {
-  if (state.timer.paused) {
-    const shouldPlayStartBell = state.timer.startBellPending;
-    state.timer.startBellPending = false;
-    resumeTimer();
-    if (shouldPlayStartBell) playBell('start');
-    pauseBtn.textContent = 'Pausar';
-    statusText.textContent = state.timer.phase === 'fight'
-      ? '¡Lucha en curso!'
-      : 'Descanso — preparen la próxima ronda.';
-  } else if (state.timer.running) {
+  if (state.timer.running && !state.timer.paused) {
     pauseTimer();
-    pauseBtn.textContent = 'Reanudar';
     statusText.textContent = state.timer.phase === 'fight'
       ? 'Ronda pausada. Presioná Reanudar para continuar.'
       : 'Descanso pausado.';
+    updateControlButtons();
   }
 });
 
@@ -674,23 +667,22 @@ pauseBtn.addEventListener('click', () => {
 // ---------------------------------------------------------------------------
 function init() {
   // Cargar valores por defecto o los guardados
-  simulFightsInput.value = storageGet('irreductible-simulFights', 1);
-  participantsInput.value = storageGet('irreductible-participants', 8);
-  fightTimeInput.value = storageGet('irreductible-fightTime', 180) / 60;
+  simulFightsInput.value = storageGet('irreductible-simulFights', 3);
+  participantsInput.value = storageGet('irreductible-participants', 6);
+  fightTimeInput.value = storageGet('irreductible-fightTime', 300) / 60;
   restTimeInput.value = storageGet('irreductible-restTime', 60) / 60;
   volumeSlider.value = storageGet('irreductible-volume', 0.8);
 
   // Aplicar valores cargados
-  state.simulFights = parseInt(simulFightsInput.value, 10) || 1;
-  state.participants = parseInt(participantsInput.value, 10) || 8;
-  state.fightTime = parseInt(fightTimeInput.value, 10) * 60 || 180;
-  state.restTime = parseInt(restTimeInput.value, 10) * 60 || 60;
+  state.simulFights = parseInt(simulFightsInput.value, 10) || 3;
+  state.participants = parseInt(participantsInput.value, 10) || 6;
+  state.fightTime = (parseInt(fightTimeInput.value, 10) || 5) * 60;
+  state.restTime = Math.max(0, parseInt(restTimeInput.value, 10) || 0) * 60;
   state.volume = parseFloat(volumeSlider.value) || 0.8;
   const volumeValue = $('#volume-value');
   if (volumeValue) volumeValue.textContent = state.volume.toFixed(1);
 
   setParticipantsCount(state.participants);
-  updateStartButton();
 
   // Si vienen nombres guardados, ya los aplicé al empezar el torneo
   // Pero cargarlos ahora en los inputs de competidor
@@ -702,7 +694,14 @@ function init() {
     renderCompetitors();
   }
 
-  showView('config');
+  roundTitle.textContent = 'Listo para comenzar';
+  phaseBadge.textContent = 'Listo';
+  boutsGrid.innerHTML = '';
+  statusText.textContent = 'Configurá los valores y comenzá el torneo.';
+  state.timer.duration = state.fightTime;
+  state.timer.secondsLeft = state.fightTime;
+  updateTimerDisplay();
+  updateControlButtons();
 }
 
 init();
