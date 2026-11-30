@@ -34,7 +34,7 @@ function storageSet(key, value) {
 // Estado
 // ---------------------------------------------------------------------------
 const state = {
-  simulFights: 3,
+  simulFights: 0,
   participants: 0,
   fightTime: 0,     // segundos
   restTime: 0,      // segundos
@@ -53,6 +53,7 @@ const state = {
     paused: false,
     pauseStart: 0,
     startBellPending: false,
+    tenSecondWarningPlayed: false,
   },
   // Historial
   roundHistory: storageGet('irreductible-history', []), // [{round, date, fights}]
@@ -95,12 +96,22 @@ const historyList = $('#history-list');
 // ---------------------------------------------------------------------------
 const bellAudio = new Audio('campana.mp3');
 bellAudio.preload = 'auto';
+const tenSecondAudio = new Audio('clap-clap.mp3');
+tenSecondAudio.preload = 'auto';
 
 function playBell(type = 'start') {
   // Usar el mismo archivo para start y end, se puede distinguir por volumen si se quiere
   bellAudio.volume = state.volume;
   bellAudio.currentTime = 0;
   bellAudio.play().catch(() => {
+    // Silenciar error si el navegador bloquea el audio sin interacción del usuario
+  });
+}
+
+function playTenSecondWarning() {
+  tenSecondAudio.volume = state.volume;
+  tenSecondAudio.currentTime = 0;
+  tenSecondAudio.play().catch(() => {
     // Silenciar error si el navegador bloquea el audio sin interacción del usuario
   });
 }
@@ -241,6 +252,7 @@ function startTimer(duration, onEnd, paused = false) {
   state.timer.endTime = performance.now() + duration * 1000;
   state.timer.pauseStart = paused ? performance.now() : 0;
   state.timer.onEnd = onEnd;
+  state.timer.tenSecondWarningPlayed = false;
   updateTimerDisplay();
   updateControlButtons();
   tick();
@@ -252,6 +264,16 @@ function tick() {
   const remaining = state.timer.paused
     ? (state.timer.endTime - state.timer.pauseStart) / 1000
     : (state.timer.endTime - now) / 1000;
+  if (
+    !state.timer.paused &&
+    state.timer.phase === 'fight' &&
+    remaining <= 11 &&
+    remaining > 0 &&
+    !state.timer.tenSecondWarningPlayed
+  ) {
+    state.timer.tenSecondWarningPlayed = true;
+    playTenSecondWarning();
+  }
   if (remaining <= 0 && !state.timer.paused) {
     state.timer.secondsLeft = 0;
     updateTimerDisplay();
@@ -441,6 +463,7 @@ function stopTournament() {
   phaseBadge.textContent = 'Listo';
   phaseBadge.className = 'phase-badge';
   boutsTitle.textContent = 'Luchas de esta ronda';
+  boutsTitle.hidden = state.simulFights === 0;
   boutsGrid.innerHTML = '';
   statusText.textContent = 'Configurá los valores y comenzá el torneo.';
   configMenu.open = false;
@@ -455,6 +478,7 @@ function stopTournament() {
 function renderActive() {
   roundTitle.textContent = `Ronda ${state.currentRound}`;
   updateTimerDisplay();
+  boutsTitle.hidden = state.simulFights === 0;
 
   // Clase de fase para color de barra de progreso
   timerBox.className = 'timer-box ' + state.timer.phase + '-phase';
@@ -594,7 +618,8 @@ document.querySelectorAll('.number-control').forEach((control) => {
 });
 
 simulFightsInput.addEventListener('input', () => {
-  state.simulFights = Math.max(1, parseInt(simulFightsInput.value, 10) || 1);
+  state.simulFights = Math.max(0, parseInt(simulFightsInput.value, 10) || 0);
+  boutsTitle.hidden = state.simulFights === 0;
 });
 
 participantsInput.addEventListener('input', () => {
@@ -604,11 +629,11 @@ participantsInput.addEventListener('input', () => {
 });
 
 fightTimeInput.addEventListener('input', () => {
-  state.fightTime = Math.max(1, parseInt(fightTimeInput.value, 10) || 1) * 60;
+  state.fightTime = Math.max(0.5, parseFloat(fightTimeInput.value) || 0.5) * 60;
 });
 
 restTimeInput.addEventListener('input', () => {
-  state.restTime = Math.max(0, parseInt(restTimeInput.value, 10) || 0) * 60;
+  state.restTime = Math.max(0.5, parseFloat(restTimeInput.value) || 0.5) * 60;
 });
 
 addCompetitorBtn.addEventListener('click', () => {
@@ -667,17 +692,21 @@ pauseBtn.addEventListener('click', () => {
 // ---------------------------------------------------------------------------
 function init() {
   // Cargar valores por defecto o los guardados
-  simulFightsInput.value = storageGet('irreductible-simulFights', 3);
+  simulFightsInput.value = storageGet('irreductible-simulFights', 0);
   participantsInput.value = storageGet('irreductible-participants', 6);
   fightTimeInput.value = storageGet('irreductible-fightTime', 300) / 60;
   restTimeInput.value = storageGet('irreductible-restTime', 60) / 60;
   volumeSlider.value = storageGet('irreductible-volume', 0.8);
 
   // Aplicar valores cargados
-  state.simulFights = parseInt(simulFightsInput.value, 10) || 3;
+  state.simulFights = Math.max(0, parseInt(simulFightsInput.value, 10) || 0);
   state.participants = parseInt(participantsInput.value, 10) || 6;
-  state.fightTime = (parseInt(fightTimeInput.value, 10) || 5) * 60;
-  state.restTime = Math.max(0, parseInt(restTimeInput.value, 10) || 0) * 60;
+  const fightMinutes = Math.max(0.5, parseFloat(fightTimeInput.value) || 5);
+  const restMinutes = Math.max(0.5, parseFloat(restTimeInput.value) || 1);
+  fightTimeInput.value = fightMinutes;
+  restTimeInput.value = restMinutes;
+  state.fightTime = fightMinutes * 60;
+  state.restTime = restMinutes * 60;
   state.volume = parseFloat(volumeSlider.value) || 0.8;
   const volumeValue = $('#volume-value');
   if (volumeValue) volumeValue.textContent = state.volume.toFixed(1);
@@ -697,6 +726,7 @@ function init() {
   roundTitle.textContent = 'Listo para comenzar';
   phaseBadge.textContent = 'Listo';
   boutsGrid.innerHTML = '';
+  boutsTitle.hidden = state.simulFights === 0;
   statusText.textContent = 'Configurá los valores y comenzá el torneo.';
   state.timer.duration = state.fightTime;
   state.timer.secondsLeft = state.fightTime;

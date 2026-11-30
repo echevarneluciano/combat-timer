@@ -618,24 +618,56 @@ footer {
 
 @media (max-width: 900px) {
   .layout { flex-direction: column; }
+  .layout > .view { width: 100%; min-width: 0; }
+  .active-layout { flex-direction: column; width: 100%; }
+  .active-main { width: 100%; }
   .history-sidebar { flex: 1 1 auto; width: 100%; max-height: none; }
-  body { padding: 1rem 1rem 10rem; }
+  body { padding: 1rem 1rem 12rem; }
   section.view { padding: 1rem 1.25rem; }
   header { gap: 0.75rem; }
-  .timer-display { font-size: 4rem; min-width: 140px; }
+  .timer-display { font-size: clamp(3.25rem, 14vw, 4rem); min-width: 0; }
   .round-header { flex-direction: column; text-align: center; }
   #bouts-grid { grid-template-columns: 1fr; }
-  .controls-row { flex-direction: row; }
-  .controls-row .action-btn { flex: 1 1 auto; }
+  .controls-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .controls-row .action-btn {
+    min-width: 0;
+    min-height: 48px;
+    padding: 0.65rem 0.5rem;
+    line-height: 1.2;
+  }
 }
 
 @media (max-width: 600px) {
-  header { gap: 0.5rem; }
-  header h1 { font-size: clamp(1.4rem, 6vw, 2.25rem); }
-  header p {
-    max-width: 8rem;
-    font-size: 0.85rem;
-    line-height: 1.2;
+  body { padding: 0.75rem 0.75rem 12rem; }
+  section.view { padding: 0.75rem; }
+  header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.25rem 0.75rem;
+    margin-bottom: 1rem;
   }
-  .header-logo { width: clamp(3.75rem, 15vw, 5rem); }
+  header h1 { font-size: clamp(1.65rem, 7vw, 2.25rem); }
+  header p {
+    grid-column: 1 / -1;
+    max-width: none;
+    justify-self: center;
+    font-size: 0.9rem;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .header-logo { width: clamp(3rem, 15vw, 4rem); }
+  .config-menu > form { padding: 0 0.5rem 0.75rem; }
+  form { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  fieldset { padding: 1rem; }
+  .timer-box { padding: 0 0.5rem; }
+  .bout-card { padding: 1rem; }
+  .competitor-name { overflow-wrap: anywhere; }
+  .controls-row {
+    gap: 0.4rem;
+    padding: 0.6rem;
+    padding-bottom: calc(0.6rem + env(safe-area-inset-bottom));
+  }
+  .controls-row .action-btn { font-size: 0.9rem; }
 }
