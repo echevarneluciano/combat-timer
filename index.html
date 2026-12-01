@@ -9,7 +9,12 @@
 <body>
   <header role="banner">
     <h1>Irreductible</h1>
-    <img class="header-logo" src="logo.jpeg" alt="Logo de Irreductible">
+    <details id="app-menu" class="app-menu">
+      <summary aria-label="Abrir menú de configuración e historial">
+        <img class="header-logo" src="logo.jpeg" alt="">
+      </summary>
+      <div id="app-menu-panel" class="app-menu-panel"></div>
+    </details>
     <p>Gestor de Luchas — Jiu-Jitsu</p>
   </header>
 
@@ -98,6 +103,10 @@
             <div id="timer-box" class="timer-box">
               <div id="timer-progress-fill" class="timer-progress-fill"></div>
               <div id="timer-display" class="timer-display fight">00:00</div>
+            </div>
+            <div class="current-clock">
+              <time id="current-time" class="current-time" aria-label="Hora actual"></time>
+              <time id="current-date" class="current-date" aria-label="Fecha actual"></time>
             </div>
           </div>
 

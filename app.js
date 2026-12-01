@@ -65,8 +65,11 @@ const state = {
 // Referencias del DOM
 // ---------------------------------------------------------------------------
 const $ = (sel) => document.querySelector(sel);
+const appMenu = $('#app-menu');
 const configMenu = $('#config');
 const configForm = $('#config-form');
+const appMenuPanel = $('#app-menu-panel');
+const historySidebar = $('.history-sidebar');
 const simulFightsInput = $('#simul-fights');
 const participantsInput = $('#participants');
 const fightTimeInput = $('#fight-time');
@@ -82,12 +85,16 @@ const nextRoundBtn = $('#btn-next-round');
 const roundTitle = $('#round-title');
 const phaseBadge = $('#phase-badge');
 const timerDisplay = $('#timer-display');
+const currentTimeDisplay = $('#current-time');
+const currentDateDisplay = $('#current-date');
 const timerBox = $('#timer-box');
 const boutsTitle = $('#bouts-title');
 const boutsGrid = $('#bouts-grid');
 const statusText = $('#status-text');
 const stopBtn = $('#stop');
 const historyList = $('#history-list');
+
+appMenuPanel.append(configMenu, historySidebar);
 
 // ---------------------------------------------------------------------------
 // Web Audio API — campanas (con control de volumen)
@@ -123,6 +130,22 @@ function fmtTime(seconds) {
   const m = Math.floor(seconds / 60);
   const s = Math.floor(seconds % 60);
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function updateCurrentTime() {
+  const now = new Date();
+  currentTimeDisplay.textContent = now.toLocaleTimeString('es-ES', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+  currentTimeDisplay.dateTime = now.toISOString();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  currentDateDisplay.textContent = `${day}/${month}/${String(year).slice(-2)}`;
+  currentDateDisplay.dateTime = `${year}-${month}-${day}`;
+  setTimeout(updateCurrentTime, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()));
 }
 
 function shuffle(array) {
@@ -430,6 +453,7 @@ function startTournament() {
     names: state.competitors.map(c => c.name),
   });
   configMenu.open = false;
+  appMenu.open = false;
   beginFight();
 }
 
@@ -467,6 +491,7 @@ function stopTournament() {
   boutsGrid.innerHTML = '';
   statusText.textContent = 'Configurá los valores y comenzá el torneo.';
   configMenu.open = false;
+  appMenu.open = false;
   updateTimerDisplay();
   updateControlButtons();
   renderHistory();
@@ -730,6 +755,7 @@ function init() {
   statusText.textContent = 'Configurá los valores y comenzá el torneo.';
   state.timer.duration = state.fightTime;
   state.timer.secondsLeft = state.fightTime;
+  updateCurrentTime();
   updateTimerDisplay();
   updateControlButtons();
 }
